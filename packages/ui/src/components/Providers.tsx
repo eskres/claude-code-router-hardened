@@ -23,6 +23,35 @@ import type { Provider } from "@/types";
 
 interface ProviderType extends Provider {}
 
+const providerTemplates: ProviderType[] = [
+  {
+    name: "deepseek",
+    api_base_url: "https://api.deepseek.com/chat/completions",
+    api_key: "",
+    models: ["deepseek-chat", "deepseek-reasoner"],
+    transformer: { use: ["deepseek"] },
+  },
+  {
+    name: "gemini",
+    api_base_url: "https://generativelanguage.googleapis.com/v1beta/models/",
+    api_key: "",
+    models: ["gemini-2.5-flash", "gemini-2.5-pro"],
+    transformer: { use: ["gemini"] },
+  },
+  {
+    name: "openrouter",
+    api_base_url: "https://openrouter.ai/api/v1/chat/completions",
+    api_key: "",
+    models: [
+      "google/gemini-2.5-pro-preview",
+      "anthropic/claude-sonnet-4",
+      "anthropic/claude-3.5-sonnet",
+      "anthropic/claude-3.7-sonnet:thinking",
+    ],
+    transformer: { use: ["openrouter"] },
+  },
+];
+
 export function Providers() {
   const { t } = useTranslation();
   const { config, setConfig } = useConfig();
@@ -34,30 +63,11 @@ export function Providers() {
   const [availableTransformers, setAvailableTransformers] = useState<{name: string; endpoint: string | null;}[]>([]);
   const [editingProviderData, setEditingProviderData] = useState<ProviderType | null>(null);
   const [isNewProvider, setIsNewProvider] = useState<boolean>(false);
-  const [providerTemplates, setProviderTemplates] = useState<ProviderType[]>([]);
   const [showApiKey, setShowApiKey] = useState<Record<number, boolean>>({});
   const [apiKeyError, setApiKeyError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const comboInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const fetchProviderTemplates = async () => {
-      try {
-        const response = await fetch('https://pub-0dc3e1677e894f07bbea11b17a29e032.r2.dev/providers.json');
-        if (response.ok) {
-          const data = await response.json();
-          setProviderTemplates(data || []);
-        } else {
-          console.error('Failed to fetch provider templates');
-        }
-      } catch (error) {
-        console.error('Failed to fetch provider templates:', error);
-      }
-    };
-
-    fetchProviderTemplates();
-  }, []);
 
   // Fetch available transformers when component mounts
   useEffect(() => {

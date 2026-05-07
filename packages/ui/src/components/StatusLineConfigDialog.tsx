@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import nerdFontIcons from "@/lib/nerd-font-icons.json";
 import { createPortal } from "react-dom";
 import {
   Dialog,
@@ -118,39 +119,17 @@ const IconSearchInput = React.memo(({ value, onChange, fontFamily, t }: IconSear
   const [searchTerm, setSearchTerm] = useState(value);
   const [icons, setIcons] = useState<IconData[]>([]);
   const [filteredIcons, setFilteredIcons] = useState<IconData[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  // 加载Nerdfonts图标数据
-  const loadIcons = useCallback(async () => {
-    if (icons.length > 0) return; // 已经加载过了
-    
-    setIsLoading(true);
-    try {
-      const response = await fetch('https://www.nerdfonts.com/assets/css/combo.css');
-      const cssText = await response.text();
-      
-      // 解析CSS中的图标类名和Unicode
-      const iconRegex = /\.nf-([a-zA-Z0-9_-]+):before\s*\{\s*content:\s*"\\([0-9a-fA-F]+)";?\s*\}/g;
-      const iconData: IconData[] = [];
-      let match;
-      
-      while ((match = iconRegex.exec(cssText)) !== null) {
-        const className = `nf-${match[1]}`;
-        const unicode = match[2];
-        const char = String.fromCharCode(parseInt(unicode, 16));
-        iconData.push({ className, unicode, char });
-      }
-      
-      setIcons(iconData);
-      setFilteredIcons(iconData.slice(0, 200));
-    } catch (error) {
-      console.error('Failed to load icons:', error);
-      setIcons([]);
-      setFilteredIcons([]);
-    } finally {
-      setIsLoading(false);
-    }
+  const loadIcons = useCallback(() => {
+    if (icons.length > 0) return;
+    const iconData: IconData[] = (nerdFontIcons as [string, string][]).map(([name, unicode]) => ({
+      className: `nf-${name}`,
+      unicode,
+      char: String.fromCharCode(parseInt(unicode, 16)),
+    }));
+    setIcons(iconData);
+    setFilteredIcons(iconData.slice(0, 200));
   }, [icons.length]);
 
   // 模糊搜索图标
@@ -257,15 +236,7 @@ const IconSearchInput = React.memo(({ value, onChange, fontFamily, t }: IconSear
       </div>
       {isOpen && (
         <div className="absolute z-50 mt-1 w-full max-h-72 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-lg">
-            {isLoading ? (
-              <div className="flex items-center justify-center p-8">
-                <svg className="animate-spin h-6 w-6 text-primary" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" opacity="0.1"/>
-                  <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
-                </svg>
-              </div>
-            ) : (
-              <>
+            <>
                 <div className="grid grid-cols-5 gap-2 p-2 max-h-72 overflow-y-auto">
                   {filteredIcons.map((icon) => (
                     <div
@@ -291,8 +262,7 @@ const IconSearchInput = React.memo(({ value, onChange, fontFamily, t }: IconSear
                     </div>
                   )}
                 </div>
-              </>
-            )}
+            </>
           </div>
       )}
     </div>

@@ -40,12 +40,6 @@ export function getPresetDir(presetName: string): string {
   return path.join(HOME_DIR, 'presets', presetName);
 }
 
-/**
- * Get temporary directory path
- */
-export function getTempDir(): string {
-  return path.join(HOME_DIR, 'temp');
-}
 
 /**
  * Validate and normalize file path, ensuring it's within the target directory
@@ -220,27 +214,6 @@ export function manifestToPresetFile(manifest: ManifestFile): PresetFile {
   };
 }
 
-/**
- * Download preset file to temporary location
- * @param url Download URL
- * @returns Temporary file path
- */
-export async function downloadPresetToTemp(url: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to download preset: ${response.statusText}`);
-  }
-  const buffer = await response.arrayBuffer();
-
-  // Create temporary file
-  const tempDir = getTempDir();
-  await fs.mkdir(tempDir, { recursive: true });
-
-  const tempFile = path.join(tempDir, `preset-${Date.now()}.zip`);
-  await fs.writeFile(tempFile, Buffer.from(buffer));
-
-  return tempFile;
-}
 
 /**
  * Load preset file

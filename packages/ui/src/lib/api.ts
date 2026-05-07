@@ -222,16 +222,6 @@ class ApiClient {
     return this.post<void>('/restart', {});
   }
 
-  // Check for updates
-  async checkForUpdates(): Promise<{ hasUpdate: boolean; latestVersion?: string; changelog?: string }> {
-    return this.get<{ hasUpdate: boolean; latestVersion?: string; changelog?: string }>('/update/check');
-  }
-
-  // Perform update
-  async performUpdate(): Promise<{ success: boolean; message: string }> {
-    return this.post<{ success: boolean; message: string }>('/api/update/perform', {});
-  }
-
   // Get log files list
   async getLogFiles(): Promise<Array<{ name: string; path: string; size: number; lastModified: string }>> {
     return this.get<Array<{ name: string; path: string; size: number; lastModified: string }>>('/logs/files');
@@ -314,15 +304,6 @@ class ApiClient {
     return this.delete<any>(`/presets/${encodeURIComponent(name)}`, {});
   }
 
-  // Get market presets
-  async getMarketPresets(): Promise<{ presets: Array<any> }> {
-    return this.get<{ presets: Array<any> }>('/presets/market');
-  }
-
-  // Install preset from GitHub repository
-  async installPresetFromGitHub(repo: string, name?: string): Promise<any> {
-    return this.post<any>('/presets/install/github', { repo, name });
-  }
 }
 
 // Create a default instance of the API client

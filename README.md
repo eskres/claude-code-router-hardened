@@ -1,21 +1,36 @@
 ![](blog/images/claude-code-router-img.png)
 
-[![](https://img.shields.io/badge/%F0%9F%87%A8%F0%9F%87%B3-%E4%B8%AD%E6%96%87%E7%89%88-ff0000?style=flat)](README_zh.md)
-[![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?&logo=discord&logoColor=white)](https://discord.gg/rdftVMaUcS)
-[![](https://img.shields.io/github/license/musistudio/claude-code-router)](https://github.com/musistudio/claude-code-router/blob/main/LICENSE)
+## ❗ Warning ❗- This repo is highly unlikely to be maintained and has been solely modified by Claude Code.
 
-<hr>
+> **This is a fork of [musistudio/claude-code-router](https://github.com/musistudio/claude-code-router).** A network activity audit was performed by Claude Code in an attempt to mitigate the possibility of traffic & data exfiltration. The following outbound network calls have been removed:
+>
+> | What was removed | URL that was being called |
+> |---|---|
+> | Provider template list fetched on UI load | `https://pub-0dc3e1677e894f07bbea11b17a29e032.r2.dev/providers.json` |
+> | Preset marketplace index | `https://pub-0dc3e1677e894f07bbea11b17a29e032.r2.dev/presets/index.json` |
+> | Nerd Font icon picker CSS (parsed for icon names only) | `https://www.nerdfonts.com/assets/css/combo.css` |
+> | Automatic update check on UI load | `https://registry.npmjs.org/@musistudio/claude-code-router` |
+>
+> As a result, the preset marketplace and automatic update features have been removed.
+>
+> The following outbound network calls remain and have been reviewed:
+>
+> | Dependency | URL called | Why it's OK |
+> |---|---|---|
+> | `@monaco-editor/react` | `https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1/min/vs` | Loads Monaco (VS Code's editor engine) from jsDelivr CDN when the JSON config editor is opened — maintained by Microsoft |
+> | `@anthropic-ai/sdk`, `openai`, `@google/genai` | User-configured provider endpoints | Core purpose of the tool — calls go exactly where the user points them |
+> | &nbsp;&nbsp;↳ `@anthropic-ai/sdk` (default) | `https://api.anthropic.com` | Hardcoded default base URL in the SDK — overridden by CCR with the user-configured provider URL |
+> | &nbsp;&nbsp;↳ `ws` (via `openai`) | User-configured OpenAI-compatible endpoint (WebSocket) | Used by `OpenAIRealtimeWS` for the OpenAI Realtime API — not called by any CCR code path, only if explicitly invoked |
+> | `undici` | User-configured provider endpoints | Node.js HTTP client used internally by the SDK layer for the same provider calls |
+> | `google-auth-library` | `https://oauth2.googleapis.com/token` | Fetches OAuth tokens for Vertex AI — only active when a Vertex provider is configured |
+> | &nbsp;&nbsp;↳ `gcp-metadata` | `http://169.254.169.254` / `http://metadata.google.internal` | LAN-local GCE metadata server — pinged to auto-detect Google Cloud environment, same condition as above |
+> | &nbsp;&nbsp;↳ `gtoken` | `https://oauth2.googleapis.com/token` | Exchanges a service account key for an access token, called as part of the same Vertex AI auth flow |
+> | &nbsp;&nbsp;↳ `gaxios` | `https://iamcredentials.googleapis.com` / `https://sts.googleapis.com` / `https://www.googleapis.com/oauth2` | Underlying HTTP client for all Google auth calls; IAM and STS endpoints only reached when using workload identity federation or service account impersonation |
+> | &nbsp;&nbsp;↳ `google-auth-library` (cert validation) | `https://www.googleapis.com/oauth2/v1/certs` / `https://www.googleapis.com/oauth2/v3/certs` | Public key fetch for verifying Google ID tokens — only triggered if ID token validation is used |
+> | `@huggingface/tokenizers` | `https://huggingface.co/{modelId}/resolve/main/tokenizer.json` | Downloads tokenizer files for accurate token counting — only when a HuggingFace tokenizer is explicitly configured |
 
-![](blog/images/sponsors/glm-en.jpg)
-> This project is sponsored by Z.ai, supporting us with their GLM CODING PLAN.
 
-> GLM CODING PLAN is a subscription service designed for AI coding, starting at just $10/month. It provides access to their flagship GLM-4.7 & （GLM-5 Only Available  for Pro Users）model across 10+ popular AI coding tools (Claude Code, Cline, Roo Code, etc.), offering developers top-tier, fast, and stable coding experiences.
-
-> Get 10% OFF GLM CODING PLAN：https://z.ai/subscribe?ic=8JVLJQFSKB  
-
-> [Progressive Disclosure of Agent Tools from the Perspective of CLI Tool Style](/blog/en/progressive-disclosure-of-agent-tools-from-the-perspective-of-cli-tool-style.md)
-
-> A powerful tool to route Claude Code requests to different models and customize any request.
+## A powerful tool to route Claude Code requests to different models and customize any request.
 
 ![](blog/images/claude-code.png)
 
@@ -577,130 +592,3 @@ This setup allows for interesting automations, like running tasks during off-pea
 - [Project Motivation and How It Works](blog/en/project-motivation-and-how-it-works.md)
 - [Maybe We Can Do More with the Router](blog/en/maybe-we-can-do-more-with-the-route.md)
 - [GLM-4.6 Supports Reasoning and Interleaved Thinking](blog/en/glm-4.6-supports-reasoning.md)
-
-## ❤️ Support & Sponsoring
-
-If you find this project helpful, please consider sponsoring its development. Your support is greatly appreciated!
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/F1F31GN2GM)
-
-[Paypal](https://paypal.me/musistudio1999)
-
-<table>
-  <tr>
-    <td><img src="/blog/images/alipay.jpg" width="200" alt="Alipay" /></td>
-    <td><img src="/blog/images/wechat.jpg" width="200" alt="WeChat Pay" /></td>
-  </tr>
-</table>
-
-### Our Sponsors
-
-A huge thank you to all our sponsors for their generous support!
-
-
-- [AIHubmix](https://aihubmix.com/)
-- [BurnCloud](https://ai.burncloud.com)
-- [302.AI](https://share.302.ai/ZGVF9w)
-- [Z智谱](https://www.bigmodel.cn/claude-code?ic=FPF9IVAGFJ)
-- @Simon Leischnig
-- [@duanshuaimin](https://github.com/duanshuaimin)
-- [@vrgitadmin](https://github.com/vrgitadmin)
-- @\*o
-- [@ceilwoo](https://github.com/ceilwoo)
-- @\*说
-- @\*更
-- @K\*g
-- @R\*R
-- [@bobleer](https://github.com/bobleer)
-- @\*苗
-- @\*划
-- [@Clarence-pan](https://github.com/Clarence-pan)
-- [@carter003](https://github.com/carter003)
-- @S\*r
-- @\*晖
-- @\*敏
-- @Z\*z
-- @\*然
-- [@cluic](https://github.com/cluic)
-- @\*苗
-- [@PromptExpert](https://github.com/PromptExpert)
-- @\*应
-- [@yusnake](https://github.com/yusnake)
-- @\*飞
-- @董\*
-- @\*汀
-- @\*涯
-- @\*:-）
-- @\*\*磊
-- @\*琢
-- @\*成
-- @Z\*o
-- @\*琨
-- [@congzhangzh](https://github.com/congzhangzh)
-- @\*\_
-- @Z\*m
-- @*鑫
-- @c\*y
-- @\*昕
-- [@witsice](https://github.com/witsice)
-- @b\*g
-- @\*亿
-- @\*辉
-- @JACK
-- @\*光
-- @W\*l
-- [@kesku](https://github.com/kesku)
-- [@biguncle](https://github.com/biguncle)
-- @二吉吉
-- @a\*g
-- @\*林
-- @\*咸
-- @\*明
-- @S\*y
-- @f\*o
-- @\*智
-- @F\*t
-- @r\*c
-- [@qierkang](http://github.com/qierkang)
-- @\*军
-- [@snrise-z](http://github.com/snrise-z)
-- @\*王
-- [@greatheart1000](http://github.com/greatheart1000)
-- @\*王
-- @zcutlip
-- [@Peng-YM](http://github.com/Peng-YM)
-- @\*更
-- @\*.
-- @F\*t
-- @\*政
-- @\*铭
-- @\*叶
-- @七\*o
-- @\*青
-- @\*\*晨
-- @\*远
-- @\*霄
-- @\*\*吉
-- @\*\*飞
-- @\*\*驰
-- @x\*g
-- @\*\*东
-- @\*落
-- @哆\*k
-- @\*涛
-- [@苗大](https://github.com/WitMiao)
-- @\*呢
-- @\d*u
-- @crizcraig
-- s\*s
-- \*火
-- \*勤
-- \*\*锟
-- \*涛
-- \*\*明
-- \*知
-- \*语
-- \*瓜
-
-
-(If your name is masked, please contact me via my homepage email to update it with your GitHub username.)

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { SettingsDialog } from "@/components/SettingsDialog";
@@ -10,7 +10,7 @@ import { LogViewer } from "@/components/LogViewer";
 import { Button } from "@/components/ui/button";
 import { useConfig } from "@/components/ConfigProvider";
 import { api } from "@/lib/api";
-import { Settings, Languages, Save, RefreshCw, FileJson, CircleArrowUp, FileText, FileCog } from "lucide-react";
+import { Settings, Languages, Save, RefreshCw, FileJson, FileText, FileCog } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -18,14 +18,6 @@ import {
 } from "@/components/ui/popover";
 import { Toast } from "@/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import "@/styles/animations.css";
 
 function App() {
@@ -37,15 +29,6 @@ function App() {
   const [isLogViewerOpen, setIsLogViewerOpen] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
-  // 版本检查状态
-  const [isNewVersionAvailable, setIsNewVersionAvailable] = useState(false);
-  const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
-  const [newVersionInfo, setNewVersionInfo] = useState<{ version: string; changelog: string } | null>(null);
-  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
-  const [hasCheckedUpdate, setHasCheckedUpdate] = useState(false);
-  const [isUpdateFeatureAvailable, setIsUpdateFeatureAvailable] = useState(true);
-  const hasAutoCheckedUpdate = useRef(false);
-
   const saveConfig = async () => {
     // Handle case where config might be null or undefined
     if (!config) {
@@ -125,57 +108,11 @@ function App() {
     }
   };
   
-  // 检查更新函数
-  const checkForUpdates = useCallback(async (showDialog: boolean = true) => {
-    // 如果已经检查过且有新版本，根据参数决定是否显示对话框
-    if (hasCheckedUpdate && isNewVersionAvailable) {
-      if (showDialog) {
-        setIsUpdateDialogOpen(true);
-      }
-      return;
-    }
-    
-    setIsCheckingUpdate(true);
-    try {
-      const updateInfo = await api.checkForUpdates();
-      
-      if (updateInfo.hasUpdate && updateInfo.latestVersion && updateInfo.changelog) {
-        setIsNewVersionAvailable(true);
-        setNewVersionInfo({
-          version: updateInfo.latestVersion,
-          changelog: updateInfo.changelog
-        });
-        // 只有在showDialog为true时才显示对话框
-        if (showDialog) {
-          setIsUpdateDialogOpen(true);
-        }
-      } else if (showDialog) {
-        // 只有在showDialog为true时才显示没有更新的提示
-        setToast({ message: t('app.no_updates_available'), type: 'success' });
-      }
-      
-      setHasCheckedUpdate(true);
-    } catch (error) {
-      console.error('Failed to check for updates:', error);
-      setIsUpdateFeatureAvailable(false);
-      if (showDialog) {
-        setToast({ message: t('app.update_check_failed') + ': ' + (error as Error).message, type: 'error' });
-      }
-    } finally {
-      setIsCheckingUpdate(false);
-    }
-  }, [hasCheckedUpdate, isNewVersionAvailable, t]);
-
   useEffect(() => {
     const checkAuth = async () => {
       // If we already have a config, we're authenticated
       if (config) {
         setIsCheckingAuth(false);
-        // 自动检查更新，但不显示对话框
-        if (!hasCheckedUpdate && !hasAutoCheckedUpdate.current) {
-          hasAutoCheckedUpdate.current = true;
-          checkForUpdates(false);
-        }
         return;
       }
       
@@ -201,11 +138,6 @@ function App() {
         }
       } finally {
         setIsCheckingAuth(false);
-        // 在获取配置完成后检查更新，但不显示对话框
-        if (!hasCheckedUpdate && !hasAutoCheckedUpdate.current) {
-          hasAutoCheckedUpdate.current = true;
-          checkForUpdates(false);
-        }
       }
     };
 
@@ -221,30 +153,8 @@ function App() {
     return () => {
       window.removeEventListener('unauthorized', handleUnauthorized);
     };
-  }, [config, navigate, hasCheckedUpdate, checkForUpdates]);
-  
-  // 执行更新函数
-  const performUpdate = async () => {
-    if (!newVersionInfo) return;
-    
-    try {
-      const result = await api.performUpdate();
-      
-      if (result.success) {
-        setToast({ message: t('app.update_successful'), type: 'success' });
-        setIsNewVersionAvailable(false);
-        setIsUpdateDialogOpen(false);
-        setHasCheckedUpdate(false); // 重置检查状态，以便下次重新检查
-      } else {
-        setToast({ message: t('app.update_failed') + ': ' + result.message, type: 'error' });
-      }
-    } catch (error) {
-      console.error('Failed to perform update:', error);
-      setToast({ message: t('app.update_failed') + ': ' + (error as Error).message, type: 'error' });
-    }
-  };
+  }, [config, navigate]);
 
-  
   if (isCheckingAuth) {
     return (
       <div className="h-screen bg-gray-50 font-sans flex items-center justify-center">
@@ -341,35 +251,6 @@ function App() {
               </div>
             </PopoverContent>
           </Popover>
-          {/* 更新版本按钮 - 仅当更新功能可用时显示 */}
-          {isUpdateFeatureAvailable && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => checkForUpdates(true)}
-                  disabled={isCheckingUpdate}
-                  className="transition-all-ease hover:scale-110 relative"
-                >
-                  <div className="relative">
-                    <CircleArrowUp className="h-5 w-5" />
-                    {isNewVersionAvailable && !isCheckingUpdate && (
-                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"></div>
-                    )}
-                  </div>
-                  {isCheckingUpdate && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
-                    </div>
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{t('app.check_updates')}</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
           <Button onClick={saveConfig} variant="outline" className="transition-all-ease hover:scale-[1.02] active:scale-[0.98]">
             <Save className="mr-2 h-4 w-4" />
             {t('app.save')}
@@ -404,46 +285,6 @@ function App() {
         onOpenChange={setIsLogViewerOpen} 
         showToast={(message, type) => setToast({ message, type })} 
       />
-      {/* 版本更新对话框 */}
-      <Dialog open={isUpdateDialogOpen} onOpenChange={setIsUpdateDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              {t('app.new_version_available')}
-              {newVersionInfo && (
-                <span className="ml-2 text-sm font-normal text-muted-foreground">
-                  v{newVersionInfo.version}
-                </span>
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {t('app.update_description')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="max-h-96 overflow-y-auto py-4">
-            {newVersionInfo?.changelog ? (
-              <div className="whitespace-pre-wrap text-sm">
-                {newVersionInfo.changelog}
-              </div>
-            ) : (
-              <div className="text-muted-foreground">
-                {t('app.no_changelog_available')}
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsUpdateDialogOpen(false)}
-            >
-              {t('app.later')}
-            </Button>
-            <Button onClick={performUpdate}>
-              {t('app.update_now')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
       {toast && (
         <Toast 
           message={toast.message} 

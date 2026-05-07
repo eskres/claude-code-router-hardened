@@ -2,7 +2,7 @@ import Server, { calculateTokenCount, TokenizerService } from "@musistudio/llms"
 import { readConfigFile, writeConfigFile, backupConfigFile } from "./utils";
 import { join } from "path";
 import fastifyStatic from "@fastify/static";
-import { readdirSync, statSync, readFileSync, writeFileSync, existsSync, mkdirSync, unlinkSync, rmSync } from "fs";
+import { readdirSync, statSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from "fs";
 import { homedir } from "os";
 import {
   getPresetDir,
@@ -14,10 +14,6 @@ import {
   HOME_DIR,
   extractMetadata,
   loadConfigFromManifest,
-  downloadPresetToTemp,
-  getTempDir,
-  findMarketPresetByName,
-  getMarketPresets,
   type PresetFile,
   type ManifestFile,
   type PresetMetadata,
@@ -345,120 +341,6 @@ export const createServer = async (config: any): Promise<any> => {
     } catch (error: any) {
       console.error("Failed to delete preset:", error);
       reply.status(500).send({ error: error.message || "Failed to delete preset" });
-    }
-  });
-
-  // Get preset market list
-  app.get("/api/presets/market", async (req: any, reply: any) => {
-    try {
-      // Use market presets function
-      const marketPresets = await getMarketPresets();
-      return { presets: marketPresets };
-    } catch (error: any) {
-      console.error("Failed to get market presets:", error);
-      reply.status(500).send({ error: error.message || "Failed to get market presets" });
-    }
-  });
-
-  // Install preset from GitHub repository by preset name
-  app.post("/api/presets/install/github", async (req: any, reply: any) => {
-    try {
-      const { presetName } = req.body;
-
-      if (!presetName) {
-        reply.status(400).send({ error: "Preset name is required" });
-        return;
-      }
-
-      // Check if preset is in the marketplace
-      const marketPreset = await findMarketPresetByName(presetName);
-      if (!marketPreset) {
-        reply.status(400).send({
-          error: "Preset not found in marketplace",
-          message: `Preset '${presetName}' is not available in the official marketplace. Please check the available presets.`
-        });
-        return;
-      }
-
-      // Get repository from market preset
-      if (!marketPreset.repo) {
-        reply.status(400).send({
-          error: "Invalid preset data",
-          message: `Preset '${presetName}' does not have repository information`
-        });
-        return;
-      }
-
-      // Parse GitHub repository URL
-      const githubRepoMatch = marketPreset.repo.match(/(?:github\.com[:/]|^)([^/]+)\/([^/\s#]+?)(?:\.git)?$/);
-      if (!githubRepoMatch) {
-        reply.status(400).send({ error: "Invalid GitHub repository URL" });
-        return;
-      }
-
-      const [, owner, repoName] = githubRepoMatch;
-
-      // Use preset name from market
-      const installedPresetName = marketPreset.name || presetName;
-
-      // Check if already installed BEFORE downloading
-      if (await isPresetInstalled(installedPresetName)) {
-        reply.status(409).send({
-          error: "Preset already installed",
-          message: `Preset '${installedPresetName}' is already installed. To update or reconfigure, please delete it first using the delete button.`,
-          presetName: installedPresetName
-        });
-        return;
-      }
-
-      // Download GitHub repository ZIP file
-      const downloadUrl = `https://github.com/${owner}/${repoName}/archive/refs/heads/main.zip`;
-      const tempFile = await downloadPresetToTemp(downloadUrl);
-
-      // Load preset to validate structure
-      const preset = await loadPresetFromZip(tempFile);
-
-      // Double-check if already installed (in case of race condition)
-      if (await isPresetInstalled(installedPresetName)) {
-        unlinkSync(tempFile);
-        reply.status(409).send({
-          error: "Preset already installed",
-          message: `Preset '${installedPresetName}' was installed while downloading. Please try again.`,
-          presetName: installedPresetName
-        });
-        return;
-      }
-
-      // Extract to target directory
-      const targetDir = getPresetDir(installedPresetName);
-      await extractPreset(tempFile, targetDir);
-
-      // Read manifest and add repo information
-      const manifest = await readManifestFromDir(targetDir);
-
-      // Add repo information to manifest from market data
-      manifest.repository = marketPreset.repo;
-      if (marketPreset.url) {
-        manifest.source = marketPreset.url;
-      }
-
-      // Save updated manifest
-      await saveManifest(installedPresetName, manifest);
-
-      // Clean up temp file
-      unlinkSync(tempFile);
-
-      return {
-        success: true,
-        presetName: installedPresetName,
-        preset: {
-          ...preset.metadata,
-          installed: true,
-        }
-      };
-    } catch (error: any) {
-      console.error("Failed to install preset from GitHub:", error);
-      reply.status(500).send({ error: error.message || "Failed to install preset from GitHub" });
     }
   });
 

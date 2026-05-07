@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Upload, Link, Trash2, Info, Download, Check, CheckCircle2, AlertCircle, Loader2, ArrowLeft, Store, Search, Package } from "lucide-react";
+import { Upload, Link, Trash2, Info, Download, Check, CheckCircle2, AlertCircle, Loader2, ArrowLeft, Search } from "lucide-react";
 import { Toast } from "@/components/ui/toast";
 import { DynamicConfigForm } from "./preset/DynamicConfigForm";
 
@@ -90,14 +90,6 @@ interface PresetDetail extends PresetMetadata {
   userValues?: Record<string, any>;
 }
 
-interface MarketPreset {
-  id: string;
-  name: string;
-  author?: string;
-  description?: string;
-  repo: string;
-}
-
 export function Presets() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -106,7 +98,6 @@ export function Presets() {
   const [installDialogOpen, setInstallDialogOpen] = useState(false);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [marketDialogOpen, setMarketDialogOpen] = useState(false);
   const [selectedPreset, setSelectedPreset] = useState<PresetDetail | null>(null);
   const [presetToDelete, setPresetToDelete] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
@@ -117,107 +108,10 @@ export function Presets() {
   const [isInstalling, setIsInstalling] = useState(false);
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [isApplying, setIsApplying] = useState(false);
-  const [marketSearch, setMarketSearch] = useState('');
-  const [marketPresets, setMarketPresets] = useState<MarketPreset[]>([]);
-  const [marketLoading, setMarketLoading] = useState(false);
-  const [installingFromMarket, setInstallingFromMarket] = useState<string | null>(null);
-
   // 返回上一页
   const handleGoBack = () => {
     navigate('/dashboard');
   };
-
-  // Load market presets
-  const loadMarketPresets = async () => {
-    setMarketLoading(true);
-    try {
-      const response = await api.getMarketPresets();
-      setMarketPresets(response.presets || []);
-    } catch (error) {
-      console.error('Failed to load market presets:', error);
-      setToast({ message: t('presets.load_market_failed'), type: 'error' });
-    } finally {
-      setMarketLoading(false);
-    }
-  };
-
-  // Install preset from market
-  const handleInstallFromMarket = async (preset: MarketPreset) => {
-    try {
-      setInstallingFromMarket(preset.id);
-
-      // Step 1: Install preset (extract to directory)
-      const installResult = await api.installPresetFromGitHub(preset.repo);
-
-      // Step 2: Get preset details (check if configuration is required)
-      try {
-        const installedPresetName = installResult.presetName || preset.name;
-        const detail = await api.getPreset(installedPresetName);
-        const presetDetail: PresetDetail = { ...preset, ...detail, id: installedPresetName };
-
-        // Check if configuration is required
-        if (detail.schema && detail.schema.length > 0) {
-          // Configuration required, open configuration dialog
-          setSelectedPreset(presetDetail);
-
-          // Initialize form values: prefer saved userValues, otherwise use defaultValue
-          const initialValues: Record<string, any> = {};
-          for (const input of detail.schema) {
-            // Prefer saved values
-            if (detail.userValues && detail.userValues[input.id] !== undefined) {
-              initialValues[input.id] = detail.userValues[input.id];
-            } else {
-              // Otherwise use default value
-              initialValues[input.id] = input.defaultValue ?? '';
-            }
-          }
-          setSecrets(initialValues);
-
-          // Close market dialog, open details dialog
-          setMarketDialogOpen(false);
-          setDetailDialogOpen(true);
-
-          setToast({ message: t('presets.preset_installed_config_required'), type: 'warning' });
-        } else {
-          // No configuration required, complete directly
-          setToast({ message: t('presets.preset_installed'), type: 'success' });
-          setMarketDialogOpen(false);
-          await loadPresets();
-        }
-      } catch (error) {
-        // Failed to get details, but installation succeeded, refresh list
-        console.error('Failed to get preset details after installation:', error);
-        setToast({ message: t('presets.preset_installed'), type: 'success' });
-        setMarketDialogOpen(false);
-        await loadPresets();
-      }
-    } catch (error: any) {
-      console.error('Failed to install preset:', error);
-      // Check if it's an "already installed" error
-      const errorMessage = error.message || '';
-      if (errorMessage.includes('already installed') || errorMessage.includes('已安装')) {
-        setToast({ message: t('presets.preset_already_installed'), type: 'warning' });
-      } else {
-        setToast({ message: t('presets.preset_install_failed', { error: errorMessage }), type: 'error' });
-      }
-    } finally {
-      setInstallingFromMarket(null);
-    }
-  };
-
-  // Load presets when opening market dialog
-  useEffect(() => {
-    if (marketDialogOpen && marketPresets.length === 0) {
-      loadMarketPresets();
-    }
-  }, [marketDialogOpen]);
-
-  // Filter market presets
-  const filteredMarketPresets = marketPresets.filter(preset =>
-    preset.name.toLowerCase().includes(marketSearch.toLowerCase()) ||
-    preset.description?.toLowerCase().includes(marketSearch.toLowerCase()) ||
-    preset.author?.toLowerCase().includes(marketSearch.toLowerCase())
-  );
 
   // Load presets list
   const loadPresets = async () => {
@@ -282,13 +176,14 @@ export function Presets() {
       // 确定预设名称
       const presetName = installName || '';
 
-      // Step 1: Install preset from GitHub repository
+      // Step 1: Install preset
       let installResult;
-      if (installMethod === 'url' && installUrl) {
-        // Install from GitHub repository
-        installResult = await api.installPresetFromGitHub(installUrl, presetName);
+      if (installMethod === 'file' && installFile) {
+        installResult = await api.uploadPresetFile(installFile, presetName);
+      } else if (installMethod === 'url' && installUrl) {
+        installResult = await api.installPresetFromUrl(installUrl, presetName);
       } else {
-        setToast({ message: t('presets.please_provide_url'), type: 'warning' });
+        setToast({ message: t('presets.please_provide_file'), type: 'warning' });
         return;
       }
 
@@ -425,9 +320,7 @@ export function Presets() {
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <CardTitle className="text-lg">{t('presets.title')} <span className="text-sm font-normal text-gray-500">({presets.length})</span></CardTitle>
-        <Button variant="ghost" size="icon" onClick={() => setMarketDialogOpen(true)}>
-          <Store className="h-5 w-5" />
-        </Button>
+        <div className="w-9" />
       </CardHeader>
       <CardContent className="flex-grow overflow-y-auto p-4">
         {loading ? (
@@ -604,120 +497,6 @@ export function Presets() {
                   isSubmitting={isApplying}
                   initialValues={secrets}
                 />
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Market Presets Dialog */}
-      <Dialog open={marketDialogOpen} onOpenChange={setMarketDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Store className="h-5 w-5" />
-              {t('presets.market_title')}
-            </DialogTitle>
-            <DialogDescription>
-              {t('presets.market_description')}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex items-center gap-2 py-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder={t('presets.search_placeholder')}
-                value={marketSearch}
-                onChange={(e) => setMarketSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto">
-            {marketLoading ? (
-              <div className="flex items-center justify-center h-64">
-                <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
-              </div>
-            ) : filteredMarketPresets.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-64 text-gray-500">
-                <Package className="h-12 w-12 mb-4 opacity-50" />
-                <p>{t('presets.no_presets_found')}</p>
-                <p className="text-sm">{t('presets.no_presets_found_hint')}</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {filteredMarketPresets.map((preset) => {
-                  // Check if this preset is already installed by repo
-                  const isInstalled = presets.some(p => {
-                    // Extract repo from repository field (handle both formats)
-                    let installedRepo = '';
-                    if (p.repository) {
-                      // Remove GitHub URL prefix if present
-                      installedRepo = p.repository.replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '');
-                    }
-                    // Match by repo (preferred), or name as fallback
-                    return installedRepo === preset.repo || p.name === preset.name;
-                  });
-
-                  return (
-                    <div
-                      key={preset.id}
-                      className="p-4 border rounded-lg hover:bg-gray-50 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                            <h3 className="font-semibold text-lg">{preset.name}</h3>
-                          </div>
-                          {preset.description && (
-                            <p className="text-sm text-gray-600 mb-2">{preset.description}</p>
-                          )}
-                          <div className="flex items-center gap-4 text-sm text-gray-500">
-                            {preset.author && (
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-medium">{t('presets.by', { author: preset.author })}</span>
-                                <a
-                                  href={`https://github.com/${preset.repo}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-gray-600 hover:text-gray-900 transition-colors"
-                                  title={t('presets.github_repository')}
-                                >
-                                  <i className="ri-github-fill text-xl"></i>
-                                </a>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        <Button
-                          onClick={() => handleInstallFromMarket(preset)}
-                          disabled={installingFromMarket === preset.id || isInstalled}
-                          variant={isInstalled ? "secondary" : "default"}
-                          className="shrink-0"
-                        >
-                          {installingFromMarket === preset.id ? (
-                            <>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              {t('presets.installing')}
-                            </>
-                          ) : isInstalled ? (
-                            <>
-                              <Check className="mr-2 h-4 w-4" />
-                              {t('presets.installed_label')}
-                            </>
-                          ) : (
-                            <>
-                              <Download className="mr-2 h-4 w-4" />
-                              {t('presets.install')}
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             )}
           </div>
