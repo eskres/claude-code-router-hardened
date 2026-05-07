@@ -1,8 +1,11 @@
 ![](blog/images/claude-code-router-img.png)
 
+**This is a fork of [musistudio/claude-code-router](https://github.com/musistudio/claude-code-router).**
+
+
 ## ❗ Warning ❗- This repo is highly unlikely to be maintained and has been solely modified by Claude Code.
 
-> **This is a fork of [musistudio/claude-code-router](https://github.com/musistudio/claude-code-router).** A network activity audit was performed by Claude Code in an attempt to mitigate the possibility of traffic & data exfiltration. The following outbound network calls have been removed:
+>A network activity audit was performed by Claude Code in an attempt to mitigate the possibility of traffic & data exfiltration. The following outbound network calls have been removed:
 >
 > | What was removed | URL that was being called |
 > |---|---|
