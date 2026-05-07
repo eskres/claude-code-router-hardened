@@ -54,7 +54,9 @@ First, ensure you have [Claude Code](https://docs.anthropic.com/en/docs/claude-c
 npm install -g @anthropic-ai/claude-code
 ```
 
-Then, install Claude Code Router:
+~~Then, install Claude Code Router:~~
+
+> **⚠️ Fork note**: The command below installs the original upstream package from npm. This fork is not published to npm — build from source instead: `pnpm install && pnpm build`, then `cd packages/cli && npm link`.
 
 ```shell
 npm install -g @musistudio/claude-code-router
@@ -570,6 +572,7 @@ jobs:
         shell: bash
 
       - name: Start Claude Code Router
+        # ⚠️ Fork note: the command below runs the original upstream package from npm, not this fork.
         run: |
           nohup ~/.bun/bin/bunx @musistudio/claude-code-router@1.0.8 start &
         shell: bash
