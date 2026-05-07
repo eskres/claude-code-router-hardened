@@ -50,6 +50,13 @@ const providerTemplates: ProviderType[] = [
     ],
     transformer: { use: ["openrouter"] },
   },
+  {
+    name: "nebius",
+    api_base_url: "https://api.tokenfactory.us-central1.nebius.com/v1/chat/completions",
+    api_key: "",
+    models: ["deepseek-ai/DeepSeek-V3.2"],
+    transformer: { use: ["deepseek"] },
+  },
 ];
 
 export function Providers() {

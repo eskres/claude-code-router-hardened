@@ -1,0 +1,38 @@
+{
+  "name": "nebius",
+  "version": "1.0.0",
+  "description": "Nebius AI cloud provider with DeepSeek V3.2",
+  "author": "USER",
+  "keywords": ["nebius", "deepseek", "openai-compatible"],
+  "schema": [
+    {
+      "id": "apiKey",
+      "type": "password",
+      "label": "Nebius API Key",
+      "prompt": "Enter your Nebius API key",
+      "required": true
+    }
+  ],
+  "template": {
+    "Providers": [
+      {
+        "name": "nebius",
+        "api_base_url": "https://api.tokenfactory.us-central1.nebius.com/v1/chat/completions",
+        "api_key": "{{apiKey}}",
+        "models": ["deepseek-ai/DeepSeek-V3.2"],
+        "transformer": {
+          "use": ["deepseek"]
+        }
+      }
+    ],
+    "Router": {
+      "default": "nebius,deepseek-ai/DeepSeek-V3.2",
+      "background": "nebius,deepseek-ai/DeepSeek-V3.2",
+      "think": "nebius,deepseek-ai/DeepSeek-V3.2",
+      "longContext": "nebius,deepseek-ai/DeepSeek-V3.2",
+      "longContextThreshold": 60000,
+      "webSearch": "nebius,deepseek-ai/DeepSeek-V3.2",
+      "image": ""
+    }
+  }
+}
